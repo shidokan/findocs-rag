@@ -1,0 +1,12 @@
+# Mac OS
+.DS_Store
+._*
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Build / vendor
+node_modules/
+.cache/

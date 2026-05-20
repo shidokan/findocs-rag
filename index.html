@@ -87,7 +87,7 @@
     .nav a.ext::after { content: ' ↗'; font-size: 0.78em; opacity: 0.7; }
 
     /* ========== HERO ========== */
-    .hero { padding: 5rem 0 3rem; max-width: 800px; }
+    .hero { padding: 5rem 0 3rem; text-align: center; }
     .pill {
       display: inline-flex; align-items: center; gap: 0.55rem;
       padding: 0.45rem 1rem;
@@ -110,18 +110,21 @@
     }
     .pill-sep { color: var(--muted-soft); }
     h1.hero-h {
-      font-size: clamp(2.4rem, 5.8vw, 4rem);
+      font-size: clamp(1.5rem, 3vw, 2.5rem);
       font-weight: 800;
-      letter-spacing: -0.035em;
-      line-height: 1.05;
-      margin: 0 0 1.75rem;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin: 0 auto 1.75rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     h1.hero-h .accent { color: var(--accent); }
     .hero-lede {
       font-size: 1.075rem;
       color: var(--muted);
-      max-width: 660px;
-      margin: 0 0 2rem;
+      max-width: 920px;
+      margin: 0 auto 2rem;
       line-height: 1.7;
     }
     .byline-row {
@@ -130,6 +133,9 @@
       border-top: 1px solid var(--line);
       font-size: 0.9rem;
       color: var(--ink-soft);
+      max-width: 680px;
+      margin: 0 auto;
+      justify-content: center;
     }
     .byline-row .dot { color: var(--muted-soft); }
     .byline-row .name { font-weight: 600; color: var(--ink); }
@@ -152,6 +158,9 @@
       font-weight: 600;
       letter-spacing: 0.04em;
       margin-top: 1.1rem;
+    }
+    @media (max-width: 900px) {
+      h1.hero-h { white-space: normal; font-size: 1.7rem; }
     }
 
     /* ========== DEMO CARD (DARK) ========== */
@@ -487,8 +496,7 @@
           <span>Multi-tenant</span>
         </div>
         <h1 class="hero-h">
-          A multi-tenant RAG platform,<br>
-          <span class="accent">deployed end-to-end on Azure.</span>
+          A multi-tenant RAG platform, <span class="accent">deployed end-to-end on Azure.</span>
         </h1>
         <p class="hero-lede">
           FinDocs is a production retrieval-augmented chat platform that lets three sector-aligned tenants

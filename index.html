@@ -3,437 +3,671 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FinDocs · Multi-Tenant RAG Platform on Azure</title>
-  <meta name="description" content="Production multi-tenant retrieval-augmented chat platform over SEC EDGAR filings. Azure AI Foundry, gpt-4o, hybrid + semantic search.">
-  <meta property="og:title" content="FinDocs · Multi-Tenant RAG Platform">
-  <meta property="og:description" content="A production multi-tenant RAG platform on Azure AI Foundry over real SEC EDGAR 10-K and 10-Q filings.">
+  <title>FinDocs RAG · Multi-tenant RAG platform shipped end-to-end on Azure</title>
+  <meta name="description" content="A multi-tenant retrieval-augmented chat platform over SEC EDGAR filings. Azure AI Foundry, gpt-4o, hybrid + semantic retrieval, scale-to-zero on Container Apps.">
+  <meta property="og:title" content="FinDocs RAG · John Carlo Cueva">
+  <meta property="og:description" content="A multi-tenant RAG platform, deployed end-to-end on Azure.">
   <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0d1117;
-      --surface: #161b22;
-      --surface-2: #21262d;
-      --border: #30363d;
-      --text: #e6edf3;
-      --text-dim: #8b949e;
-      --accent: #58a6ff;
-      --accent-hover: #79c0ff;
-      --code-bg: #1f242c;
-      --green: #56d364;
-      --orange: #f0883e;
+      --bg:         #FBFAF7;
+      --bg-pattern: #E8E4DC;
+      --surface:    #FFFFFF;
+      --ink:        #0F1419;
+      --ink-soft:   #2B2B33;
+      --muted:      #6E6E76;
+      --muted-soft: #9A9AA3;
+      --line:       #E5E1D8;
+      --accent:     #6B5CFB;
+      --accent-2:   #5447D1;
+      --accent-bg:  rgba(107, 92, 251, 0.08);
+      --green:      #22C55E;
+      --green-bg:   #DCFCE7;
+      --dark:       #0A0A1A;
+      --dark-2:     #14142B;
+      --dark-line:  #28284A;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.65;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 1px 1px, var(--bg-pattern) 1px, transparent 0) 0 0 / 22px 22px,
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
       -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 1.5rem; }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 0 1.75rem; }
     a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; color: var(--accent-hover); }
-    code, .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+    a:hover { color: var(--accent-2); }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
 
-    /* ===== Header ===== */
+    /* ========== HEADER ========== */
     header {
-      border-bottom: 1px solid var(--border);
-      padding: 0.875rem 0;
-      position: sticky;
-      top: 0;
-      background: rgba(13, 17, 23, 0.85);
+      border-bottom: 1px solid var(--line);
+      background: rgba(251, 250, 247, 0.85);
       backdrop-filter: blur(8px);
-      z-index: 10;
+      position: sticky; top: 0; z-index: 50;
     }
-    .header-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
-    .logo { font-family: ui-monospace, monospace; font-size: 1.05rem; font-weight: 600; }
-    .logo-accent { color: var(--accent); }
-    .nav { display: flex; gap: 0.5rem; align-items: center; }
+    .header-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.1rem 0; gap: 1rem; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 0.85rem; }
+    .brand-mark {
+      width: 22px; height: 22px;
+      transform: rotate(45deg);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-radius: 4px;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.6) inset, 0 6px 14px -6px var(--accent);
+    }
+    .brand-name { font-weight: 700; font-size: 1rem; color: var(--ink); letter-spacing: -0.01em; }
+    .brand-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding-left: 0.85rem;
+      border-left: 1px solid var(--line);
+      margin-left: 0.15rem;
+    }
+    .nav { display: flex; gap: 1.35rem; align-items: center; }
     .nav a {
-      color: var(--text-dim); padding: 0.4rem 0.75rem; border-radius: 6px;
-      font-size: 0.875rem; transition: all 0.15s;
+      color: var(--ink-soft); font-size: 0.92rem; font-weight: 500;
+      transition: color 0.15s;
     }
-    .nav a:hover { background: var(--surface); color: var(--text); text-decoration: none; }
+    .nav a:hover { color: var(--accent); }
+    .nav a.ext::after { content: ' ↗'; font-size: 0.78em; opacity: 0.7; }
 
-    /* ===== Hero ===== */
-    .hero { padding: 4rem 0 2.5rem; text-align: center; }
-    .hero h1 {
-      font-size: clamp(2rem, 5vw, 3.25rem);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      margin: 0 0 0.75rem;
-      line-height: 1.15;
+    /* ========== HERO ========== */
+    .hero { padding: 5rem 0 3rem; max-width: 800px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 0.55rem;
+      padding: 0.45rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 500;
+      color: var(--ink-soft);
+      margin-bottom: 2rem;
     }
-    .hero h1 .accent { color: var(--accent); }
-    .hero .tagline {
-      color: var(--text-dim);
-      font-size: clamp(1rem, 2vw, 1.2rem);
-      max-width: 680px;
-      margin: 0 auto 2rem;
+    .pill-dot {
+      width: 8px; height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+      box-shadow: 0 0 0 3px var(--green-bg);
     }
-    .badges { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; margin-bottom: 2rem; }
-    .badge {
-      font-family: ui-monospace, monospace;
+    .pill-sep { color: var(--muted-soft); }
+    h1.hero-h {
+      font-size: clamp(2.4rem, 5.8vw, 4rem);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.05;
+      margin: 0 0 1.75rem;
+    }
+    h1.hero-h .accent { color: var(--accent); }
+    .hero-lede {
+      font-size: 1.075rem;
+      color: var(--muted);
+      max-width: 660px;
+      margin: 0 0 2rem;
+      line-height: 1.7;
+    }
+    .byline-row {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid var(--line);
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+    }
+    .byline-row .dot { color: var(--muted-soft); }
+    .byline-row .name { font-weight: 600; color: var(--ink); }
+    .byline-row .role { color: var(--muted); }
+    .byline-row .built {
+      font-family: 'JetBrains Mono', monospace;
       font-size: 0.78rem;
-      padding: 0.28rem 0.7rem;
-      background: var(--code-bg);
-      color: var(--text-dim);
-      border: 1px solid var(--border);
-      border-radius: 5px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
     }
-    .badge.accent { color: var(--accent); border-color: rgba(88,166,255,0.3); }
-    .cta-row {
-      display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;
-      margin-bottom: 1.25rem;
+    .eval-pill {
+      display: inline-flex; align-items: center;
+      padding: 0.35rem 0.85rem;
+      background: var(--green-bg);
+      color: #15803D;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-top: 1.1rem;
     }
-    .cta {
-      display: inline-flex; align-items: center; gap: 0.5rem;
-      padding: 0.75rem 1.5rem;
-      border-radius: 8px;
+
+    /* ========== DEMO CARD (DARK) ========== */
+    .demo-card {
+      background: linear-gradient(140deg, var(--dark) 0%, var(--dark-2) 100%);
+      color: #E6E6F0;
+      border-radius: 18px;
+      padding: 2rem 2.25rem;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 2rem;
+      align-items: center;
+      margin-bottom: 4rem;
+      box-shadow: 0 30px 60px -30px rgba(15, 20, 25, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+    .demo-card::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at top right, rgba(107, 92, 251, 0.25), transparent 50%);
+      pointer-events: none;
+    }
+    .demo-card > * { position: relative; }
+    .demo-card .pill {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #D6D6E0;
+      margin-bottom: 0.75rem;
+    }
+    .demo-card h2 {
+      font-size: 1.45rem; font-weight: 700; margin: 0;
+      letter-spacing: -0.02em; color: #FFFFFF;
+    }
+    .demo-card p {
+      margin: 0.5rem 0 0; color: #B0B0BD;
+      font-size: 0.93rem; max-width: 460px;
+    }
+    .demo-btn {
+      display: inline-flex; align-items: center; gap: 0.55rem;
+      background: var(--accent); color: white;
+      padding: 0.95rem 1.6rem;
+      border-radius: 12px;
       font-weight: 600;
       font-size: 0.95rem;
-      transition: all 0.15s;
+      transition: transform 0.15s, background 0.15s;
+      white-space: nowrap;
     }
-    .cta-primary {
-      background: var(--accent);
-      color: #0d1117;
-    }
-    .cta-primary:hover { background: var(--accent-hover); text-decoration: none; }
-    .cta-secondary {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .cta-secondary:hover { background: var(--surface-2); text-decoration: none; }
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 0.5rem;
-      padding: 0.3rem 0.85rem; background: rgba(46,160,67,0.15);
-      color: var(--green); border: 1px solid rgba(46,160,67,0.4);
-      border-radius: 99px; font-size: 0.8rem; font-weight: 500;
-      margin-bottom: 1.5rem;
-    }
-    .dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .demo-btn:hover { background: var(--accent-2); color: white; transform: translateY(-1px); }
 
-    /* ===== Section heading ===== */
-    section { padding: 3rem 0; border-top: 1px solid var(--border); }
-    section h2 {
-      font-size: clamp(1.5rem, 3vw, 1.875rem);
+    /* ========== SECTIONS ========== */
+    section { padding: 4rem 0; border-top: 1px solid var(--line); }
+    .section-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--accent);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-weight: 500;
+      margin-bottom: 0.85rem;
+    }
+    section h2.s-h {
+      font-size: clamp(1.6rem, 3.5vw, 2.25rem);
       font-weight: 700;
-      letter-spacing: -0.02em;
-      margin: 0 0 0.5rem;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      margin: 0 0 0.85rem;
+      max-width: 740px;
     }
-    section .lede {
-      color: var(--text-dim);
-      margin: 0 0 2rem;
-      max-width: 720px;
-      font-size: 1.02rem;
-    }
-
-    /* ===== Screenshots gallery ===== */
-    .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
-    .gallery-item {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      transition: transform 0.2s, border-color 0.2s;
-    }
-    .gallery-item:hover { transform: translateY(-2px); border-color: var(--accent); }
-    .gallery-item img { width: 100%; height: auto; display: block; }
-    .gallery-caption {
-      padding: 0.85rem 1rem;
-      border-top: 1px solid var(--border);
-      font-size: 0.88rem;
-    }
-    .gallery-caption strong { color: var(--accent); }
-    .gallery-caption .sample {
-      color: var(--text-dim);
-      font-size: 0.82rem;
-      margin-top: 0.35rem;
-      font-style: italic;
+    section .s-lede {
+      color: var(--muted);
+      max-width: 740px;
+      font-size: 1.025rem;
+      margin: 0 0 2.5rem;
+      line-height: 1.7;
     }
 
-    /* ===== Architecture diagram ===== */
+    /* ========== ARCHITECTURE ========== */
     .arch-card {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.5rem 1.75rem;
-      font-family: ui-monospace, monospace;
-      font-size: 0.85rem;
-      line-height: 1.45;
-      color: var(--text-dim);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 2rem;
       overflow-x: auto;
+    }
+    .arch-card pre {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      margin: 0;
       white-space: pre;
     }
 
-    /* ===== Feature grid ===== */
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
-    .feature {
+    /* ========== PIPELINE ========== */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+    .step {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
       padding: 1.5rem;
+      position: relative;
     }
-    .feature-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 38px; height: 38px;
-      background: rgba(88,166,255,0.1);
+    .step-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
       color: var(--accent);
-      border-radius: 8px;
-      margin-bottom: 0.85rem;
-      font-size: 1.1rem;
-      font-weight: 700;
-      font-family: ui-monospace, monospace;
+      letter-spacing: 0.1em;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
     }
-    .feature h3 { font-size: 1.05rem; margin: 0 0 0.4rem; }
-    .feature p { color: var(--text-dim); margin: 0; font-size: 0.92rem; }
+    .step h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0 0 0.5rem;
+      letter-spacing: -0.01em;
+    }
+    .step p { color: var(--muted); font-size: 0.88rem; margin: 0; line-height: 1.55; }
 
-    /* ===== Tech stack table ===== */
-    .stack-grid {
+    /* ========== TENANTS GALLERY ========== */
+    .tenants {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+    .tenant {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .tenant:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: 0 16px 40px -20px rgba(107, 92, 251, 0.3);
+    }
+    .tenant img { width: 100%; height: auto; display: block; }
+    .tenant-meta {
+      padding: 1.1rem 1.3rem;
+      border-top: 1px solid var(--line);
+    }
+    .tenant-meta .label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+    .tenant-meta h3 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin: 0 0 0.45rem;
+      letter-spacing: -0.01em;
+    }
+    .tenant-meta .sample {
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-style: italic;
+      line-height: 1.5;
+    }
+
+    /* ========== STATS ========== */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 1rem;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.5rem 1.25rem;
+      text-align: left;
+    }
+    .stat-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.85rem;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+      line-height: 1;
+      margin-bottom: 0.4rem;
+    }
+    .stat-label { color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
+
+    /* ========== DECISIONS ========== */
+    .decisions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.25rem;
+    }
+    .decision {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.6rem 1.75rem;
+    }
+    .decision .q {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--accent);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 500;
+      margin-bottom: 0.6rem;
+    }
+    .decision h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0 0 0.7rem;
+      letter-spacing: -0.01em;
+      line-height: 1.35;
+    }
+    .decision p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin: 0;
+      line-height: 1.65;
+    }
+
+    /* ========== STACK ========== */
+    .stack {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 0.75rem;
     }
     .stack-row {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.85rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.9rem 1.15rem;
       display: flex;
       align-items: baseline;
-      gap: 0.75rem;
-      font-size: 0.9rem;
+      gap: 0.85rem;
+      font-size: 0.92rem;
     }
-    .stack-key { color: var(--text-dim); font-family: ui-monospace, monospace; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; min-width: 100px; }
-    .stack-val { color: var(--text); font-weight: 500; }
+    .stack-key {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      min-width: 88px;
+    }
+    .stack-val { font-weight: 500; color: var(--ink); }
 
-    /* ===== Stats row ===== */
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 1rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.5rem;
+    /* ========== PHASE B CALLOUT ========== */
+    .callout {
+      background: var(--accent-bg);
+      border: 1px solid rgba(107, 92, 251, 0.25);
+      border-radius: 14px;
+      padding: 1.75rem 2rem;
     }
-    .stat { text-align: center; }
-    .stat-value {
-      font-size: 1.75rem;
-      font-weight: 700;
+    .callout .q {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
       color: var(--accent);
-      font-family: ui-monospace, monospace;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+    }
+    .callout h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0 0 0.85rem;
       letter-spacing: -0.01em;
     }
-    .stat-label {
-      color: var(--text-dim);
-      font-size: 0.82rem;
-      margin-top: 0.25rem;
-    }
+    .callout p { color: var(--ink-soft); margin: 0 0 1rem; line-height: 1.65; }
+    .callout-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.9rem; }
 
-    /* ===== Decision cards ===== */
-    .decisions { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
-    .decision {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem 1.5rem;
-    }
-    .decision-question {
-      color: var(--orange);
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      font-weight: 600;
-      margin-bottom: 0.4rem;
-    }
-    .decision h3 { font-size: 1.05rem; margin: 0 0 0.6rem; line-height: 1.35; }
-    .decision p { color: var(--text-dim); margin: 0; font-size: 0.9rem; }
-
-    /* ===== Phase callout ===== */
-    .phase-callout {
-      background: rgba(240,136,62,0.08);
-      border: 1px solid rgba(240,136,62,0.3);
-      border-radius: 10px;
-      padding: 1.25rem 1.5rem;
-      margin-bottom: 1.5rem;
-    }
-    .phase-callout strong { color: var(--orange); }
-
-    /* ===== Footer ===== */
+    /* ========== FOOTER ========== */
     footer {
-      border-top: 1px solid var(--border);
-      padding: 2rem 0;
-      color: var(--text-dim);
+      border-top: 1px solid var(--line);
+      padding: 2.5rem 0;
+      color: var(--muted);
       font-size: 0.88rem;
     }
     .footer-inner {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 1rem;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
       align-items: center;
     }
-    .footer-links { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+    .footer-links { display: flex; gap: 1.35rem; flex-wrap: wrap; }
 
-    @media (max-width: 640px) {
-      .hero { padding: 2.5rem 0 1.5rem; }
-      section { padding: 2rem 0; }
-      .arch-card { font-size: 0.74rem; padding: 1rem; }
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 720px) {
+      .hero { padding: 3rem 0 2rem; }
+      section { padding: 2.75rem 0; }
+      .demo-card { grid-template-columns: 1fr; padding: 1.5rem; }
+      .brand-tag { display: none; }
+      .nav { gap: 0.9rem; }
+      .nav a { font-size: 0.84rem; }
     }
   </style>
 </head>
 <body>
 
+  <!-- ====================== HEADER ====================== -->
   <header>
     <div class="wrap header-inner">
-      <span class="logo">findocs<span class="logo-accent">·rag</span></span>
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span class="brand-name">John Carlo Cueva</span>
+        <span class="brand-tag">FinDocs RAG</span>
+      </div>
       <nav class="nav">
-        <a href="#features">Features</a>
         <a href="#architecture">Architecture</a>
-        <a href="#demo">Demo</a>
-        <a href="#stack">Stack</a>
-        <a href="https://github.com/shidokan/findocs" target="_blank">Source</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#tenants">Tenants</a>
+        <a href="#decisions">Decisions</a>
+        <a class="ext" href="https://github.com/shidokan/findocs" target="_blank">GitHub</a>
       </nav>
     </div>
   </header>
 
   <main>
 
-    <!-- ===== HERO ===== -->
-    <div class="wrap hero">
-      <span class="status-pill"><span class="dot"></span>Live · scale-to-zero on Azure Container Apps</span>
-      <h1>Multi-tenant <span class="accent">RAG platform</span><br>over SEC EDGAR filings</h1>
-      <p class="tagline">
-        FinDocs is a production-grade retrieval-augmented chat platform that lets three sector-aligned tenants
-        (Tech, Banks, Energy) query their own corpus of real 10-K and 10-Q filings.
-        Hybrid vector + keyword + semantic search per tenant, deployed end-to-end on Azure AI Foundry.
-      </p>
-      <div class="badges">
-        <span class="badge accent">Azure AI Foundry</span>
-        <span class="badge">gpt-4o</span>
-        <span class="badge">text-embedding-ada-002</span>
-        <span class="badge">Azure AI Search</span>
-        <span class="badge">FastAPI</span>
-        <span class="badge">Container Apps</span>
-        <span class="badge">SEC EDGAR</span>
+    <!-- ====================== HERO ====================== -->
+    <section class="hero" style="border-top: none;">
+      <div class="wrap">
+        <div class="pill">
+          <span class="pill-dot"></span>
+          <span>Portfolio</span>
+          <span class="pill-sep">·</span>
+          <span>Azure</span>
+          <span class="pill-sep">·</span>
+          <span>Multi-tenant</span>
+        </div>
+        <h1 class="hero-h">
+          A multi-tenant RAG platform,<br>
+          <span class="accent">deployed end-to-end on Azure.</span>
+        </h1>
+        <p class="hero-lede">
+          FinDocs is a production retrieval-augmented chat platform that lets three sector-aligned tenants
+          (Tech, Banks, Energy) query their own corpus of real SEC EDGAR 10-K and 10-Q filings. Built on
+          Azure AI Foundry (gpt-4o + text-embedding-ada-002), Azure AI Search (hybrid vector + keyword
+          + semantic ranking), and a FastAPI service deployed to Azure Container Apps with scale-to-zero
+          billing. The piece demonstrates multi-tenant routing, section-aware chunking on real financial
+          filings, per-tenant index isolation, and a deployable APIM AI gateway path — built, deployed,
+          and benchmarked.
+        </p>
+        <div class="byline-row">
+          <span class="name">John Carlo Cueva</span>
+          <span class="dot">·</span>
+          <span class="role">Principal Cloud / AI Architect</span>
+          <span class="dot">·</span>
+          <span class="built">BUILT 2026 · LIVE 2026</span>
+        </div>
+        <div>
+          <span class="eval-pill">3 TENANTS · 44,174 CHUNKS</span>
+        </div>
       </div>
-      <div class="cta-row">
-        <a class="cta cta-primary" href="https://findocs-rag.wittydesert-dee0602b.eastus.azurecontainerapps.io/" target="_blank">
-          ▶ Live demo
-        </a>
-        <a class="cta cta-secondary" href="https://github.com/shidokan/findocs" target="_blank">
-          ◧ Source code
+    </section>
+
+    <!-- ====================== LIVE DEMO CARD ====================== -->
+    <div class="wrap">
+      <div class="demo-card">
+        <div>
+          <div class="pill">
+            <span class="pill-dot"></span>
+            <span>Live demo</span>
+            <span class="pill-sep">·</span>
+            <span>Running now</span>
+          </div>
+          <h2>Try FinDocs in your browser</h2>
+          <p>
+            Three-tab interface for Tech, Banks, and Energy tenants. Each tab routes to a dedicated
+            Azure AI Search index over that sector's filings. Container Apps scales to zero when idle —
+            first request takes 5-15 seconds, then it's fast.
+          </p>
+        </div>
+        <a class="demo-btn" href="https://findocs-rag.wittydesert-dee0602b.eastus.azurecontainerapps.io/" target="_blank">
+          Open the demo &nbsp;↗
         </a>
       </div>
     </div>
 
-    <!-- ===== KEY STATS ===== -->
-    <section style="border-top: none;">
+    <!-- ====================== STATS ====================== -->
+    <section style="padding-top: 2rem; border-top: none;">
       <div class="wrap">
         <div class="stats">
-          <div class="stat">
-            <div class="stat-value">3</div>
-            <div class="stat-label">tenants (Tech / Banks / Energy)</div>
+          <div class="stat"><div class="stat-value">3</div><div class="stat-label">tenants<br>(Tech / Banks / Energy)</div></div>
+          <div class="stat"><div class="stat-value">30</div><div class="stat-label">companies<br>across 3 sectors</div></div>
+          <div class="stat"><div class="stat-value">5,808</div><div class="stat-label">source filings<br>and sections</div></div>
+          <div class="stat"><div class="stat-value">44,174</div><div class="stat-label">vector chunks<br>across 3 indexes</div></div>
+          <div class="stat"><div class="stat-value">~$5</div><div class="stat-label">monthly cost<br>(scale-to-zero)</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== ARCHITECTURE ====================== -->
+    <section id="architecture">
+      <div class="wrap">
+        <div class="section-eyebrow">01 — Architecture</div>
+        <h2 class="s-h">A platform layer over a working RAG flow.</h2>
+        <p class="s-lede">
+          Each tenant queries its own Azure AI Search index. A shared Azure OpenAI deployment pool serves
+          all three. The FastAPI service derives tenant from the X-Tenant-ID header and routes per-tenant —
+          ready to sit behind APIM with subscription-key authentication in Phase B.
+        </p>
+        <div class="arch-card">
+<pre>┌─────────────────────────────────────────────────┐
+│           Azure Container Apps (eastus)         │
+│           findocs-rag · FastAPI on port 8000    │
+│           scale-to-zero · public HTTPS          │
+└────────────┬────────────────────────────────────┘
+             │
+   ┌─────────┴─────────┐
+   ▼                   ▼
+┌──────────────┐  ┌────────────────────┐
+│ Azure OpenAI │  │  Azure AI Search   │
+│ (Foundry)    │  │   findocs-search   │
+│              │  │                    │
+│ • gpt-4o     │  │  rag-tech-filings  │
+│ • ada-002    │  │  rag-banks-filings │
+│              │  │  rag-energy-filings│
+└──────────────┘  └────────────────────┘
+                           ▲
+                           │ Imported &amp; vectorized
+                           │
+                  ┌────────┴───────────────┐
+                  │ Azure Blob Storage     │
+                  │ tech-filings /         │
+                  │ banks-filings /        │
+                  │ energy-filings         │
+                  └────────┬───────────────┘
+                           ▲
+                           │ filing_chunker.py
+                           │ (section-aware markdown)
+                           │
+                  ┌────────┴───────────────┐
+                  │ SEC EDGAR              │
+                  │ 10-K and 10-Q filings  │
+                  │ 30 companies · 2 years │
+                  └────────────────────────┘</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== PIPELINE ====================== -->
+    <section id="pipeline">
+      <div class="wrap">
+        <div class="section-eyebrow">02 — Pipeline</div>
+        <h2 class="s-h">From SEC EDGAR to grounded answers, in five stages.</h2>
+        <p class="s-lede">
+          The data flow is deliberately documented step-by-step so the architecture is reviewable.
+          Each stage is a separate script you can run, inspect, and re-run independently.
+        </p>
+        <div class="pipeline">
+          <div class="step">
+            <div class="step-num">STEP 01</div>
+            <h3>Acquire</h3>
+            <p>SEC EDGAR public APIs. Rate-limited (5 req/sec) and User-Agent gated per SEC's terms.</p>
           </div>
-          <div class="stat">
-            <div class="stat-value">30</div>
-            <div class="stat-label">companies indexed</div>
+          <div class="step">
+            <div class="step-num">STEP 02</div>
+            <h3>Transform</h3>
+            <p>HTML → section-aware markdown. Splits on canonical Item headings (Risk Factors, MD&amp;A, etc.).</p>
           </div>
-          <div class="stat">
-            <div class="stat-value">5,808</div>
-            <div class="stat-label">source filings &amp; sections</div>
+          <div class="step">
+            <div class="step-num">STEP 03</div>
+            <h3>Stage</h3>
+            <p>Per-tenant blob containers in Azure Storage. Hard isolation by container.</p>
           </div>
-          <div class="stat">
-            <div class="stat-value">44,174</div>
-            <div class="stat-label">vector chunks across 3 indexes</div>
+          <div class="step">
+            <div class="step-num">STEP 04</div>
+            <h3>Index</h3>
+            <p>AI Search "Import and vectorize data" wizard creates the data source, skillset, indexer, and index.</p>
           </div>
-          <div class="stat">
-            <div class="stat-value">~$5</div>
-            <div class="stat-label">monthly cost (scale-to-zero)</div>
+          <div class="step">
+            <div class="step-num">STEP 05</div>
+            <h3>Query</h3>
+            <p>FastAPI derives tenant from header, routes to that tenant's index, augments gpt-4o prompt.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===== FEATURES ===== -->
-    <section id="features">
+    <!-- ====================== TENANTS ====================== -->
+    <section id="tenants">
       <div class="wrap">
-        <h2>What makes this a platform, not a chatbot</h2>
-        <p class="lede">
-          Single-tenant RAG demos are easy. FinDocs is structured as the platform layer that an enterprise
-          would build to serve multiple internal customers — sector teams, business units, or external clients —
-          with isolation, observability, and a deployment path that scales beyond a single project.
+        <div class="section-eyebrow">03 — The three tenants</div>
+        <h2 class="s-h">One platform, three sector-aligned tenants.</h2>
+        <p class="s-lede">
+          Each tab routes to a tenant-specific Azure AI Search index. The banks query below returned
+          JPMorgan's exact loan-loss provision of $2,481M, broken down by category, pulled directly
+          from the indexed 10-Q with citations to the specific section.
         </p>
-        <div class="features">
-          <div class="feature">
-            <div class="feature-icon">M</div>
-            <h3>Multi-tenant routing</h3>
-            <p>Each tenant queries its own Azure AI Search index. Cross-tenant data leakage is impossible by construction — index isolation enforced at the data layer.</p>
-          </div>
-          <div class="feature">
-            <div class="feature-icon">H</div>
-            <h3>Hybrid + semantic retrieval</h3>
-            <p>Vector search for semantic matching, keyword search for exact figures and ticker symbols, semantic re-ranker for final ordering. The combination outperforms any single mode on financial Q&amp;A.</p>
-          </div>
-          <div class="feature">
-            <div class="feature-icon">S</div>
-            <h3>Section-aware chunking</h3>
-            <p>10-K and 10-Q filings split on SEC's canonical Item headings (Item 1 Business, Item 1A Risk Factors, Item 7 MD&amp;A, etc.). Citations point to specific sections, not arbitrary byte ranges.</p>
-          </div>
-          <div class="feature">
-            <div class="feature-icon">$</div>
-            <h3>Scale-to-zero economics</h3>
-            <p>Azure Container Apps with min-replicas 0 means $0 compute cost when idle. The full platform runs at ~$5/month including ACR Basic and AI Search Basic.</p>
-          </div>
-          <div class="feature">
-            <div class="feature-icon">⌗</div>
-            <h3>Citations on every answer</h3>
-            <p>Every response includes the source filings consulted, tagged by ticker, form type, and SEC section. No hallucinated facts; every claim is traceable.</p>
-          </div>
-          <div class="feature">
-            <div class="feature-icon">I</div>
-            <h3>APIM-ready gateway design</h3>
-            <p>Phase B layers Azure API Management in front with per-tenant rate limits, token quotas, cost attribution, and content safety policies. Policy XML already authored in the repo.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== DEMO GALLERY ===== -->
-    <section id="demo">
-      <div class="wrap">
-        <h2>Three tenants, one platform</h2>
-        <p class="lede">
-          Each tenant tab routes to a tenant-specific Azure AI Search index. The banks query below
-          returned JPMorgan's exact loan-loss provision of <strong>$2,481M</strong> broken down by category
-          — pulled from the indexed 10-Q with citations to the specific section.
-        </p>
-        <div class="gallery">
-          <div class="gallery-item">
-            <img src="assets/screenshots/FinDocs_Tech.png" alt="Tech tenant query">
-            <div class="gallery-caption">
-              <strong>Tech tenant</strong>
+        <div class="tenants">
+          <div class="tenant">
+            <img src="assets/screenshots/FinDocs_Tech.png" alt="FinDocs Tech tenant">
+            <div class="tenant-meta">
+              <div class="label">Tenant 01</div>
+              <h3>Tech</h3>
               <div class="sample">"Compare cloud revenue growth between Microsoft and Amazon in their most recent 10-Q."</div>
             </div>
           </div>
-          <div class="gallery-item">
-            <img src="assets/screenshots/FinDocs_Banks.png" alt="Banks tenant query">
-            <div class="gallery-caption">
-              <strong>Banks tenant</strong>
+          <div class="tenant">
+            <img src="assets/screenshots/FinDocs_Banks.png" alt="FinDocs Banks tenant">
+            <div class="tenant-meta">
+              <div class="label">Tenant 02</div>
+              <h3>Banks</h3>
               <div class="sample">"What loan-loss provisions did JPMorgan report in their latest 10-Q?"</div>
             </div>
           </div>
-          <div class="gallery-item">
-            <img src="assets/screenshots/FinDocs_Energy.png" alt="Energy tenant query">
-            <div class="gallery-caption">
-              <strong>Energy tenant</strong>
+          <div class="tenant">
+            <img src="assets/screenshots/FinDocs_Energy.png" alt="FinDocs Energy tenant">
+            <div class="tenant-meta">
+              <div class="label">Tenant 03</div>
+              <h3>Energy</h3>
               <div class="sample">"How does Chevron describe its energy transition strategy in the latest 10-K?"</div>
             </div>
           </div>
@@ -441,185 +675,144 @@
       </div>
     </section>
 
-    <!-- ===== ARCHITECTURE ===== -->
-    <section id="architecture">
+    <!-- ====================== DECISIONS ====================== -->
+    <section id="decisions">
       <div class="wrap">
-        <h2>Architecture</h2>
-        <p class="lede">
-          The data flow goes from SEC EDGAR's public filing repository through a section-aware chunking pipeline
-          into per-tenant Azure AI Search indexes, with a tenant-aware FastAPI service serving grounded answers
-          from a shared Azure OpenAI deployment pool.
+        <div class="section-eyebrow">04 — Decisions</div>
+        <h2 class="s-h">Six choices that come up in code review.</h2>
+        <p class="s-lede">
+          Each of these is also documented as an Architecture Decision Record in
+          <a href="https://github.com/shidokan/findocs/tree/main/governance/adr" target="_blank">governance/adr/</a>
+          with full context, alternatives considered, and revisit conditions.
         </p>
-        <div class="arch-card">  ┌─────────────────────────────────────────────────┐
-  │           Azure Container Apps (eastus)         │
-  │           findocs-rag — FastAPI on port 8000    │
-  │           scale-to-zero · public HTTPS          │
-  └────────────┬────────────────────────────────────┘
-               │
-   ┌───────────┴───────────┐
-   ▼                       ▼
-┌──────────────┐     ┌────────────────────┐
-│ Azure OpenAI │     │  Azure AI Search   │
-│ (Foundry)    │     │   findocs-search   │
-│              │     │                    │
-│ • gpt-4o     │     │  rag-tech-filings  │
-│ • ada-002    │     │  rag-banks-filings │
-│              │     │  rag-energy-filings│
-└──────────────┘     └────────────────────┘
-                              ▲
-                              │ Imported &amp; vectorized
-                              │
-                       ┌──────┴──────────────────────┐
-                       │ Azure Blob Storage          │
-                       │ tech-filings / banks-... /  │
-                       │ energy-filings              │
-                       └──────────┬──────────────────┘
-                                  ▲
-                                  │ filing_chunker.py
-                                  │ (section-aware markdown)
-                                  │
-                       ┌──────────┴──────────────────┐
-                       │ SEC EDGAR (data.sec.gov)    │
-                       │ 10-K and 10-Q filings       │
-                       │ for 30 companies, 2 years   │
-                       └─────────────────────────────┘</div>
-
-        <div style="margin-top: 1.5rem;">
-          <h3 style="font-size: 1.05rem; color: var(--accent); margin: 0 0 0.5rem;">Pipeline stages</h3>
-          <ol style="color: var(--text-dim); padding-left: 1.25rem; line-height: 1.85;">
-            <li><strong>Acquire:</strong> SEC EDGAR public APIs, rate-limited per SEC's terms of service (5 req/sec, User-Agent required)</li>
-            <li><strong>Transform:</strong> HTML → section-aware markdown with frontmatter (ticker, form type, fiscal period, section)</li>
-            <li><strong>Stage:</strong> upload per-tenant chunks to dedicated Azure Blob containers</li>
-            <li><strong>Index:</strong> Azure AI Search "Import and vectorize data" wizard creates the data source, skillset (ada-002 embedding), index, and indexer</li>
-            <li><strong>Query:</strong> FastAPI service derives tenant from X-Tenant-ID header (or local config), routes to that tenant's index, performs hybrid + semantic retrieval, augments gpt-4o prompt with retrieved chunks</li>
-          </ol>
+        <div class="decisions">
+          <div class="decision">
+            <div class="q">Why hybrid + semantic, not pure vector?</div>
+            <h3>Financial Q&amp;A needs exact-match plus semantic similarity.</h3>
+            <p>Pure vector misses queries with specific ticker symbols, dollar amounts, and fiscal periods.
+            Hybrid combines vector recall with BM25 keyword precision; the semantic re-ranker promotes
+            the most contextually relevant chunks.</p>
+          </div>
+          <div class="decision">
+            <div class="q">Why section-aware chunking?</div>
+            <h3>SEC filings have canonical structure.</h3>
+            <p>10-Ks and 10-Qs are organized by SEC-mandated Item headings. Splitting on those boundaries
+            produces semantically coherent chunks where each one is a complete thought from a specific
+            filing section.</p>
+          </div>
+          <div class="decision">
+            <div class="q">Why per-tenant indexes?</div>
+            <h3>Hard isolation, simpler reasoning.</h3>
+            <p>One AI Search service with three indexes vs. one shared index with a tenant filter — the
+            three-index design gives physical isolation, removes any risk of cross-tenant leakage, and
+            lets each tenant evolve independently. Cost is identical.</p>
+          </div>
+          <div class="decision">
+            <div class="q">Why ada-002, not text-embedding-3?</div>
+            <h3>1536 dimensions is the sweet spot for this corpus.</h3>
+            <p>text-embedding-3-large at 3072-dim would marginally improve recall at 2x the index storage
+            and 2x the embedding cost. For SEC filing retrieval at this volume, ada-002 hits the same
+            quality ceiling at lower cost.</p>
+          </div>
+          <div class="decision">
+            <div class="q">Why scale-to-zero on Container Apps?</div>
+            <h3>Portfolio piece economics.</h3>
+            <p>A demo URL accessed sporadically doesn't justify $13/month always-on App Service Basic.
+            Container Apps scales replicas to 0 when idle, accepts a 5–15s cold start on the first
+            request, then runs hot for follow-up traffic.</p>
+          </div>
+          <div class="decision">
+            <div class="q">Why APIM in Phase B, not Phase A?</div>
+            <h3>Validate the data pipeline before adding the platform layer.</h3>
+            <p>APIM with per-tenant policies is the production cap on a working RAG system. Building it
+            before the data pipeline was proven would mean debugging two unknowns at once. Phase A
+            validates retrieval; Phase B adds multi-tenant governance.</p>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ===== TECH STACK ===== -->
+    <!-- ====================== TECH STACK ====================== -->
     <section id="stack">
       <div class="wrap">
-        <h2>Tech stack</h2>
-        <p class="lede">
-          Every layer is Azure-native and tied to current Microsoft AI engineering best practices.
+        <div class="section-eyebrow">05 — Stack</div>
+        <h2 class="s-h">Azure-native, end-to-end.</h2>
+        <p class="s-lede">
+          Every layer is Microsoft-managed and matches current Azure AI engineering patterns —
+          no exotic dependencies, no abandoned frameworks.
         </p>
-        <div class="stack-grid">
+        <div class="stack">
           <div class="stack-row"><span class="stack-key">LLM</span><span class="stack-val">gpt-4o</span></div>
           <div class="stack-row"><span class="stack-key">Embeddings</span><span class="stack-val">text-embedding-ada-002 (1536-dim)</span></div>
-          <div class="stack-row"><span class="stack-key">Vector DB</span><span class="stack-val">Azure AI Search (Basic SKU)</span></div>
-          <div class="stack-row"><span class="stack-key">Search type</span><span class="stack-val">Hybrid + semantic re-ranking</span></div>
-          <div class="stack-row"><span class="stack-key">Web</span><span class="stack-val">FastAPI + Uvicorn (Python 3.12)</span></div>
-          <div class="stack-row"><span class="stack-key">Container</span><span class="stack-val">Docker (python:3.12-slim)</span></div>
+          <div class="stack-row"><span class="stack-key">Vector DB</span><span class="stack-val">Azure AI Search (Basic)</span></div>
+          <div class="stack-row"><span class="stack-key">Search</span><span class="stack-val">Hybrid + semantic re-ranking</span></div>
+          <div class="stack-row"><span class="stack-key">Web</span><span class="stack-val">FastAPI · Uvicorn · Python 3.12</span></div>
+          <div class="stack-row"><span class="stack-key">Container</span><span class="stack-val">Docker · python:3.12-slim</span></div>
           <div class="stack-row"><span class="stack-key">Hosting</span><span class="stack-val">Azure Container Apps</span></div>
           <div class="stack-row"><span class="stack-key">Registry</span><span class="stack-val">Azure Container Registry</span></div>
           <div class="stack-row"><span class="stack-key">Storage</span><span class="stack-val">Azure Blob Storage</span></div>
           <div class="stack-row"><span class="stack-key">Ingestion</span><span class="stack-val">Python (httpx, BeautifulSoup)</span></div>
+          <div class="stack-row"><span class="stack-key">Data</span><span class="stack-val">SEC EDGAR (public)</span></div>
           <div class="stack-row"><span class="stack-key">Phase B</span><span class="stack-val">Azure API Management (planned)</span></div>
-          <div class="stack-row"><span class="stack-key">Data source</span><span class="stack-val">SEC EDGAR (public)</span></div>
         </div>
       </div>
     </section>
 
-    <!-- ===== DESIGN DECISIONS ===== -->
-    <section id="decisions">
-      <div class="wrap">
-        <h2>Design decisions worth highlighting</h2>
-        <p class="lede">
-          These are the choices that come up in code review and architecture interviews.
-          Each is also documented as an Architecture Decision Record in
-          <a href="https://github.com/shidokan/findocs/tree/main/governance/adr" target="_blank">governance/adr/</a>.
-        </p>
-        <div class="decisions">
-          <div class="decision">
-            <div class="decision-question">Why hybrid + semantic, not pure vector?</div>
-            <h3>Financial Q&amp;A needs exact-match plus semantic similarity</h3>
-            <p>Pure vector misses queries with specific ticker symbols, dollar amounts, fiscal periods.
-            Hybrid combines vector recall with BM25 keyword precision; semantic re-ranker promotes the
-            most contextually relevant chunks.</p>
-          </div>
-          <div class="decision">
-            <div class="decision-question">Why section-aware chunking?</div>
-            <h3>SEC filings have canonical structure</h3>
-            <p>10-Ks and 10-Qs are organized by SEC-mandated Item headings (Item 1 Business, Item 1A Risk Factors,
-            Item 7 MD&amp;A, etc.). Splitting on these boundaries produces semantically coherent chunks where
-            each one is a complete thought from a specific filing section.</p>
-          </div>
-          <div class="decision">
-            <div class="decision-question">Why per-tenant indexes?</div>
-            <h3>Hard isolation, easier reasoning, simpler scaling</h3>
-            <p>One AI Search service with three indexes (vs. one shared index with a tenant filter) gives
-            physical data isolation, simpler retrieval (no risk of cross-tenant leakage), and lets each tenant's
-            index evolve independently. Cost is the same.</p>
-          </div>
-          <div class="decision">
-            <div class="decision-question">Why ada-002, not text-embedding-3?</div>
-            <h3>1536 dimensions is the sweet spot for retail document RAG</h3>
-            <p>text-embedding-3-large (3072-dim) would marginally improve recall at 2x the index storage and 2x
-            embedding cost. For SEC filing retrieval at this corpus size, ada-002 hits the same quality
-            ceiling at lower cost.</p>
-          </div>
-          <div class="decision">
-            <div class="decision-question">Why scale-to-zero on Container Apps?</div>
-            <h3>Portfolio piece economics</h3>
-            <p>A demo URL accessed sporadically doesn't justify $13/month always-on App Service Basic. Container
-            Apps scales replicas to 0 when idle (compute = $0), starts cold on the first request (5-15 seconds),
-            then runs hot for subsequent traffic.</p>
-          </div>
-          <div class="decision">
-            <div class="decision-question">Why APIM in Phase B, not Phase A?</div>
-            <h3>Validate the data pipeline before adding the platform layer</h3>
-            <p>APIM with per-tenant policies is the production cap on top of a working RAG system. Building it
-            before the data pipeline was proven would mean debugging two unknowns at once. Phase A validates
-            the retrieval quality; Phase B adds the multi-tenant governance.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== PHASE B CALLOUT ===== -->
+    <!-- ====================== PHASE B ====================== -->
     <section id="phase-b">
       <div class="wrap">
-        <h2>What's next — Phase B</h2>
-        <div class="phase-callout">
-          <p style="margin: 0 0 0.5rem;"><strong>Phase B: Azure API Management as AI gateway.</strong></p>
-          <p style="color: var(--text-dim); margin: 0;">
+        <div class="callout">
+          <div class="q">What's next</div>
+          <h3>Phase B — Azure API Management as the AI gateway.</h3>
+          <p>
             The repo already contains production-quality APIM policy XML for per-tenant rate limiting,
-            token quota enforcement (via the GA-2024 <code class="mono">azure-openai-token-limit</code> policy),
-            cost attribution to Log Analytics, content safety enforcement, and primary/failover backend routing.
-            Phase B provisions the APIM Premium instance in front of the deployed FastAPI service,
+            token quota enforcement (using the GA-2024 <span class="mono">azure-openai-token-limit</span>
+            policy), cost attribution to Log Analytics, content safety enforcement, and primary/failover
+            backend routing. Phase B provisions APIM Premium in front of the deployed FastAPI service,
             replacing the current "anyone with the URL" trust model with subscription-key-based tenant
             authentication and platform-level governance.
           </p>
+          <div class="callout-links">
+            <a href="https://github.com/shidokan/findocs/tree/main/infra/modules/apim_gateway/policies" target="_blank">APIM policies</a>
+            <a href="https://github.com/shidokan/findocs/blob/main/infra/modules/apim_gateway/main.tf" target="_blank">Terraform module</a>
+            <a href="https://github.com/shidokan/findocs/tree/main/governance/adr" target="_blank">ADRs</a>
+            <a href="https://github.com/shidokan/findocs/blob/main/pipelines/agent-deploy.yml" target="_blank">CI/CD pipeline</a>
+            <a href="https://github.com/shidokan/findocs/blob/main/observability/kusto/cost-by-tenant.kql" target="_blank">Kusto queries</a>
+          </div>
         </div>
-        <p>
-          Browse the Phase B artifacts now:
-          <a href="https://github.com/shidokan/findocs/tree/main/infra/modules/apim_gateway/policies" target="_blank">APIM policy XML</a>,
-          <a href="https://github.com/shidokan/findocs/blob/main/infra/modules/apim_gateway/main.tf" target="_blank">Terraform module</a>,
-          <a href="https://github.com/shidokan/findocs/tree/main/governance/adr" target="_blank">Architecture Decision Records</a>,
-          <a href="https://github.com/shidokan/findocs/blob/main/pipelines/agent-deploy.yml" target="_blank">CI/CD pipeline</a>,
-          <a href="https://github.com/shidokan/findocs/blob/main/observability/kusto/cost-by-tenant.kql" target="_blank">Kusto cost-attribution queries</a>.
-        </p>
       </div>
     </section>
 
-    <!-- ===== RELATED ===== -->
+    <!-- ====================== RELATED ====================== -->
     <section id="related">
       <div class="wrap">
-        <h2>Related portfolio</h2>
-        <div class="features">
-          <div class="feature">
-            <div class="feature-icon">●</div>
-            <h3>100 Products RAG Platform</h3>
-            <p style="margin-bottom: 0.85rem;">Application-level single-tenant RAG over a 100-product outdoor-equipment catalog. Same Azure AI Foundry stack; tighter focus on prompt engineering and evaluation.</p>
-            <a href="https://github.com/shidokan/100products" target="_blank">github.com/shidokan/100products</a> ·
-            <a href="https://outlander-rag.wittysand-6ec9ce26.eastus.azurecontainerapps.io" target="_blank">live demo</a>
+        <div class="section-eyebrow">06 — Related portfolio</div>
+        <h2 class="s-h">Companion projects.</h2>
+        <p class="s-lede">
+          FinDocs is the platform-layer companion to Outlander RAG (application layer) and Azure Disk
+          Optimizer (production analytics dashboard). Together they cover application, platform, and
+          operations dimensions of Azure AI engineering.
+        </p>
+        <div class="decisions">
+          <div class="decision">
+            <div class="q">Application layer</div>
+            <h3>Outlander RAG · 100 products</h3>
+            <p style="margin-bottom: 0.85rem;">Single-tenant RAG over a 100-product outdoor-equipment catalog. Same Azure AI Foundry
+            stack with tighter focus on prompt engineering and evaluation. <strong>5.00 / 5</strong> on the
+            LLM-as-judge eval harness.</p>
+            <a href="https://shidokan.github.io/outlander-rag/" target="_blank">Portfolio page</a>
+            &nbsp;·&nbsp;
+            <a href="https://github.com/shidokan/100products" target="_blank">Source</a>
+            &nbsp;·&nbsp;
+            <a href="https://outlander-rag.wittysand-6ec9ce26.eastus.azurecontainerapps.io" target="_blank">Live demo</a>
           </div>
-          <div class="feature">
-            <div class="feature-icon">●</div>
+          <div class="decision">
+            <div class="q">Operations layer</div>
             <h3>Azure Disk Optimizer AI Dashboard</h3>
-            <p style="margin-bottom: 0.85rem;">React + Azure Static Web Apps + Azure Function App proxy to Azure AI Foundry. Production deployment for 323 disks across 120 VMs.</p>
-            <a href="https://blue-meadow-0f775df1e.6.azurestaticapps.net/" target="_blank">live demo</a>
+            <p style="margin-bottom: 0.85rem;">React + Azure Static Web Apps + Azure Function App proxy to Azure AI Foundry.
+            Production deployment analyzing 323 disks across 120 VMs with conversational AI for
+            optimization recommendations.</p>
+            <a href="https://blue-meadow-0f775df1e.6.azurestaticapps.net/" target="_blank">Live demo</a>
           </div>
         </div>
       </div>
@@ -627,13 +820,14 @@
 
   </main>
 
+  <!-- ====================== FOOTER ====================== -->
   <footer>
     <div class="wrap footer-inner">
       <span>FinDocs · Built by <a href="https://github.com/shidokan" target="_blank">John Carlo Cueva</a> · MIT License</span>
       <div class="footer-links">
         <a href="https://github.com/shidokan/findocs" target="_blank">Source</a>
         <a href="https://findocs-rag.wittydesert-dee0602b.eastus.azurecontainerapps.io/" target="_blank">Live demo</a>
-        <a href="https://github.com/shidokan/findocs-rag" target="_blank">This page</a>
+        <a href="https://github.com/shidokan/findocs-rag" target="_blank">Page source</a>
       </div>
     </div>
   </footer>
